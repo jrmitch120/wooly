@@ -96,7 +96,7 @@ services:
   # loaded: one pair is a translation to see and a pair it does not take, and every language more is one more model
   # downloaded each time the stack comes up.
   libretranslate:
-    image: libretranslate/libretranslate:v1.9.6
+    image: libretranslate/libretranslate:v1.10.0
     restart: unless-stopped
     environment:
       LT_LOAD_ONLY: en,de
