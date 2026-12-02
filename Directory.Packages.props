@@ -13,7 +13,7 @@
     <PackageVersion Include="Spectre.Console.Cli" Version="0.57.2" />
 
     <!-- TUI shell (ADR-0002) -->
-    <PackageVersion Include="Terminal.Gui" Version="2.5.0" />
+    <PackageVersion Include="Terminal.Gui" Version="2.6.0" />
 
     <!--
       Decoding a downloaded preview into pixels for the TUI to draw (ADR-0016). Terminal.Gui draws a Color[,] and
@@ -23,7 +23,7 @@
       at build time (#386): a Release build fails without one, a Debug build only warns, so a clone still builds and
       tests without the key. Directory.Build.props says where the key is found.
     -->
-    <PackageVersion Include="SixLabors.ImageSharp" Version="4.1.3" />
+    <PackageVersion Include="SixLabors.ImageSharp" Version="4.1.4" />
 
     <!-- Config and credential storage (ADR-0003) -->
     <PackageVersion Include="Devlooped.CredentialManager" Version="2.7.0" />
