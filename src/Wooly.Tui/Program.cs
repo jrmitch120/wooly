@@ -119,6 +119,10 @@ try
         () => (application.Driver?.Cols ?? 0, application.Driver?.Rows ?? 0),
         WindowSize.Measure);
 
+    // Any other terminal is asked whether it takes Kitty graphics, and draws a box through them once it says so.
+    // Nothing waits on the answer: a box is sixel until it comes (#370).
+    KittyQuery.Ask(application, placeholdersByName, () => windowSize.Cell);
+
     // On a Kitty terminal a picture is sent once and drawn as text (ADR-0022). Written on the UI thread, which is the
     // only one a frame asks from; the PNG it sends is encoded off it, and a redraw brings the picture in once it is.
     // Disposed before the application is, which is what takes every picture this run sent off the terminal.

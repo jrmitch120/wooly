@@ -257,3 +257,34 @@ A picture whose cells the clip lets it draw in every one of is now handed over u
 (`PictureView.ClipHandedUnder`), and goes out as the one sixel it was encoded as. One the clip does not wholly let draw
 — a list hung over it, or anything else taking some of its cells — keeps the clip as it stands and is cut by the driver
 as before, which is rare and lasts only while that is so.
+
+## Amendment: the Kitty rung is reached by asking the terminal (#370)
+
+The rung above was never reached because nothing asked. Now a terminal that `KnownTerminal` does not name for
+placeholders is sent the protocol's own query at start-up (`KittyQuery`): a well-formed 1×1 picture with `a=q`. When
+the `OK` arrives the driver is told the terminal takes Kitty graphics (`IDriver.SetKittyGraphicsSupport`), and a box
+is drawn through Kitty from the next frame. No terminal is named: whatever answers gets the box path. WezTerm is the
+first it helps; a terminal with Kitty graphics and no sixel, which drew no pictures at all, is another.
+
+- **Nothing waits on the answer.** A box is sixel until the `OK` arrives, and stays sixel where none does.
+- **The reply is expected of the parser directly, not queued as a request.** #370 planned `IDriver.QueueAnsiRequest`.
+  Terminal.Gui's scheduler gives up on a queued request after a second and then swallows a late reply without calling
+  anybody, which over a slow connection would lose the answer. A persistent expectation ending in `OK` is not given
+  up on, and is taken down by the first answer.
+- **The cell is the kernel's.** Terminal.Gui's image view sizes a box's picture by the resolution the driver holds, so
+  the `OK` is taken at the cell `WindowSize` measured, then at the one the terminal answered for sixel, then 10×20. It
+  is taken again when the screen changes size, which a change of font size does, and when sixel's answer arrives.
+- **Terminal.Gui's own answer does not undo it.** Its detector reads the environment alone. On an unnamed terminal it
+  says "not supported" during start-up, before the query is sent. Where the environment names kitty (inside tmux,
+  say) it answers later, with a cell it worked out itself. Anything it sets after the terminal's `OK` is set back to
+  the terminal's answer at the measured cell.
+- **Only the query's own reply counts.** The parser matches on the ending alone, so the reply must also start with
+  the picture number the query was sent under (`i=31`).
+- **A terminal named for placeholders is not asked**, and the names that never get placeholders (Windows Terminal,
+  WezTerm, Warp, a multiplexer) are unchanged: they are asked like any other, and draw a box either way.
+
+`KittyQueryTests` feeds replies through Terminal.Gui 2.5.0's real input processor. An `OK` is caught whole and none
+of it arrives as keys. The `ESC \` that closes it is held as the start of another sequence until the 50 ms escape
+wait runs out, so a key read inside that wait is swallowed with it. An error reply turns nothing on; the spike found
+that some of its letters arrive as keys, which is why the query is a well-formed one that a Kitty terminal has no
+reason to refuse.

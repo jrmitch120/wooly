@@ -19,7 +19,8 @@ namespace Wooly.Tui.Media;
 ///     <para>
 ///         Everywhere else a picture is drawn through a box, Kitty before sixel, which is also the order
 ///         Terminal.Gui's <c>ImageView</c> tries them in. Terminal.Gui says a terminal speaks Kitty only where its
-///         environment names kitty or Ghostty, so in practice a box is sixel. Story 49 asked for sixel first, and
+///         environment names kitty or Ghostty, so the terminal is asked itself (<see cref="KittyQuery" />), and a
+///         box is sixel until it answers. Story 49 asked for sixel first, and
 ///         ADR-0016 kept it so; measuring a scroll reversed it. Kitty sends a picture once and moves it, where sixel
 ///         sends every picture on the page again on every step, and draws it in 256 colours at most (ADR-0023).
 ///     </para>
@@ -55,9 +56,10 @@ public sealed record Raster(PictureWay Way, CellSize? Cell, int SixelColours)
     /// <remarks>
     ///     In placeholders, the cell the kernel measured, then whatever the terminal answered about Kitty graphics or
     ///     sixel, then 10×20: the PNG a picture is sent as is the box's cells in pixels, so a cell guessed too small is
-    ///     a picture the terminal stretches into its box (#292). Only asked of the kernel there. Through a box, the
-    ///     terminal's own answer for the way it draws, because Terminal.Gui's image view sizes what it draws by that —
-    ///     and a box shaped by one cell size and filled by another is a picture of the wrong shape.
+    ///     a picture the terminal stretches into its box (#292). Only asked of the kernel there. Through a box, the cell
+    ///     the driver holds for the way it draws, because Terminal.Gui's image view sizes what it draws by that — and
+    ///     a box shaped by one cell size and filled by another is a picture of the wrong shape. For Kitty that is the
+    ///     kernel's too, where the terminal was asked (<see cref="KittyQuery" />).
     ///     <para>
     ///         A sixel in all 256 colours sixel allows, or fewer where the terminal says it has fewer. Terminal.Gui's
     ///         image view stops at 64, at which a photograph's gradients break into patches (ADR-0023).
