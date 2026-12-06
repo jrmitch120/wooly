@@ -115,3 +115,10 @@ later at most. Kitty is told anything only from the UI thread, and nothing the c
 
 The choice of `Placeholders` named above is made in working out a `Raster`, which carries the way, the cell and the
 sixel colours.
+
+## Amendment: Rex is named too
+
+Rex (`TERM_PROGRAM` of `rex`, or `TERM` of `xterm-rex` where its terminfo is installed) answers the Kitty graphics
+query and, checked by eye, draws both a direct placement and the Unicode placeholders. It speaks no sixel, so without
+its name it drew no pictures at all. `KnownTerminal` now names it beside Ghostty and kitty. The kernel reports its
+window in pixels, so its cell is measured rather than guessed.

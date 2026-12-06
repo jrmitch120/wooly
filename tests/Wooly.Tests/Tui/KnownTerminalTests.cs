@@ -13,6 +13,8 @@ public class KnownTerminalTests
     [InlineData("TERM_PROGRAM", "ghostty")]
     [InlineData("TERM", "xterm-ghostty")]
     [InlineData("TERM", "xterm-kitty")]
+    [InlineData("TERM_PROGRAM", "rex")]
+    [InlineData("TERM", "xterm-rex")]
     [InlineData("KITTY_WINDOW_ID", "1")]
     [InlineData("GHOSTTY_RESOURCES_DIR", "/Applications/Ghostty.app/Contents/Resources/ghostty")]
     public void DrawsPlaceholders_WhereTheTerminalSaysWhichItIs(string name, string value) =>

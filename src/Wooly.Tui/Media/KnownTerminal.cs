@@ -14,7 +14,7 @@ internal static class KnownTerminal
 {
     /// <summary>
     ///     Whether the variables <paramref name="variable" /> reads name a terminal that draws Kitty's placeholders:
-    ///     Ghostty, or kitty itself.
+    ///     Ghostty, Rex, or kitty itself.
     /// </summary>
     /// <remarks>
     ///     Never inside Windows Terminal, which draws sixel and not Kitty, nor WezTerm, whatever else their environment
@@ -30,8 +30,8 @@ internal static class KnownTerminal
             return false;
         }
 
-        return variable("TERM_PROGRAM") is "ghostty"
-            || variable("TERM") is "xterm-ghostty" or "xterm-kitty"
+        return variable("TERM_PROGRAM") is "ghostty" or "rex"
+            || variable("TERM") is "xterm-ghostty" or "xterm-kitty" or "xterm-rex"
             || Set("KITTY_WINDOW_ID")
             || Set("GHOSTTY_RESOURCES_DIR");
 
