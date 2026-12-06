@@ -109,8 +109,8 @@ try
     // A picture lands on whatever thread finished fetching it, and drawing is the application's.
     var landing = new PicturesLanding(application);
 
-    // Ghostty and kitty say who they are in the environment, which is known before the first frame — and they are the
-    // terminals known to draw Kitty's placeholders, which WezTerm takes and then prints as boxes (#292, ADR-0022).
+    // Ghostty, Rex and kitty say who they are in the environment, which is known before the first frame — and they are
+    // the terminals known to draw Kitty's placeholders, which WezTerm takes and then prints as boxes (#292, ADR-0022).
     var placeholdersByName = KnownTerminal.DrawsPlaceholders(Environment.GetEnvironmentVariable);
 
     // The cell as the kernel measures it, which is the real one: Terminal.Gui's guess stretched every photograph.
