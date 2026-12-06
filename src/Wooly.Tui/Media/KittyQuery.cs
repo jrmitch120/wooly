@@ -35,6 +35,9 @@ internal static class KittyQuery
     /// </summary>
     private const string AnswerEnding = "OK";
 
+    /// <summary>What the reply to <see cref="Question" /> starts with: the picture number it was asked under.</summary>
+    private const string AnswerStart = "\u001b_Gi=31;";
+
     /// <summary>Asks <paramref name="application" />'s terminal, unless it is named for placeholders.</summary>
     /// <remarks>
     ///     A terminal named for placeholders draws them from the first frame whatever it answers, so it is not asked.
@@ -60,36 +63,36 @@ internal static class KittyQuery
         var parser = driver.GetInputProcessor().GetParser();
         var answered = false;
 
-        // Terminal.Gui's own detector sets what the environment told it, and may do so after the terminal has
-        // answered: a no from it is not one from the terminal.
-        driver.KittyGraphicsSupportChanged += (_, changed) =>
-        {
-            if (answered && changed.NewValue is not { IsSupported: true })
-            {
-                DrawThroughKitty();
-            }
-        };
+        // Terminal.Gui's own detector answers from the environment alone, and where that names kitty it answers late,
+        // with a cell of its own working out. Whatever it says after the terminal has answered is set back: the
+        // terminal's answer, at the measured cell.
+        driver.KittyGraphicsSupportChanged += (_, _) => KeepTheAnswer();
 
         // A change of font size changes the cell, and the screen's size in cells with it. Terminal.Gui's image view
         // sizes a box's picture by the cell the driver holds, so it is told the new one.
-        driver.SizeChanged += (_, _) =>
-        {
-            if (answered && driver.KittyGraphicsSupport?.Resolution != Cell(driver, measured))
-            {
-                DrawThroughKitty();
-            }
-        };
+        driver.SizeChanged += (_, _) => KeepTheAnswer();
+
+        // Where the kernel measures nothing the cell is the one the terminal answers for sixel, which takes it more
+        // round trips than this does and so usually comes after.
+        driver.SixelSupportChanged += (_, _) => KeepTheAnswer();
 
         parser.ExpectResponse(
             AnswerEnding,
             null,
-            _ =>
+            reply =>
             {
-                // Asked once and answered once: nothing else ending this way is taken for an answer afterwards.
+                // Expected by its ending alone, which a key or another reply could share: only the query's own
+                // answer is one.
+                if (reply?.StartsWith(AnswerStart, StringComparison.Ordinal) != true)
+                {
+                    return;
+                }
+
+                // Asked once and answered once.
                 parser.StopExpecting(AnswerEnding, null, persistent: true);
 
                 answered = true;
-                DrawThroughKitty();
+                KeepTheAnswer();
 
                 // Whatever is on screen was drawn the other way, and nothing else says to draw it again.
                 application.TopRunnableView?.SetNeedsDraw();
@@ -99,8 +102,24 @@ internal static class KittyQuery
 
         driver.WriteRaw(Question);
 
-        void DrawThroughKitty() => driver.SetKittyGraphicsSupport(
-            new KittyGraphicsSupportResult { IsSupported = true, Resolution = Cell(driver, measured) });
+        // Sets the driver to the terminal's answer at the measured cell, unless that is what it already holds —
+        // which is also what stops this answering its own change.
+        void KeepTheAnswer()
+        {
+            if (!answered)
+            {
+                return;
+            }
+
+            var cell = Cell(driver, measured);
+
+            if (driver.KittyGraphicsSupport is { IsSupported: true } held && held.Resolution == cell)
+            {
+                return;
+            }
+
+            driver.SetKittyGraphicsSupport(new KittyGraphicsSupportResult { IsSupported = true, Resolution = cell });
+        }
     }
 
     /// <summary>

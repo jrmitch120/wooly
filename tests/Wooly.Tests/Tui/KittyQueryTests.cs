@@ -54,6 +54,19 @@ public class KittyQueryTests
         Assert.Equal(new Size(17, 39), application.Driver!.KittyGraphicsSupport!.Resolution);
     }
 
+    /// <summary>Sixel's answer takes the terminal more round trips, so it usually comes after the <c>OK</c>.</summary>
+    [Fact]
+    public void AnOkIsTakenAgainAtSixelsCellOnceThatIsAnswered()
+    {
+        using var application = Asked(measured: () => null);
+
+        Read(application, Ok);
+        application.Driver!.SetSixelSupport(
+            new SixelSupportResult { IsSupported = true, Resolution = new Size(9, 18) });
+
+        Assert.Equal(new Size(9, 18), application.Driver.KittyGraphicsSupport!.Resolution);
+    }
+
     /// <summary>
     ///     A change of font size changes the cell and the screen's size with it, and a box's picture is sized by the
     ///     cell the driver holds — so it is told the new one.
@@ -116,15 +129,15 @@ public class KittyQueryTests
 
     /// <summary>
     ///     Terminal.Gui gives up on a queued request a second old, and swallows a reply that comes after that without
-    ///     telling anybody — so a slow terminal's answer is not waited for as one.
+    ///     telling anybody — so the answer is not waited for as one, and there is nothing of it to give up on.
     /// </summary>
     [Fact]
-    public void AnOkArrivingAfterTerminalGuiGaveUpOnItsRequestsIsStillAnAnswer()
+    public void TheAnswerIsNotAQueuedRequestTerminalGuiCouldGiveUpOn()
     {
         using var application = Asked();
 
-        // What its scheduler does to every request left unanswered for a second.
-        application.Driver!.GetInputProcessor().GetParser().StopExpecting("OK", null, persistent: false);
+        Assert.False(application.Driver!.GetInputProcessor().GetParser().IsExpecting("OK", null));
+
         Read(application, Ok);
 
         Assert.True(application.Driver.KittyGraphicsSupport?.IsSupported);
@@ -135,17 +148,53 @@ public class KittyQueryTests
     public void ASecondOkChangesNothing()
     {
         using var application = Asked();
+        var changes = 0;
 
         Read(application, Ok);
-        application.Driver!.SetKittyGraphicsSupport(
-            new KittyGraphicsSupportResult { IsSupported = true, Resolution = new Size(1, 1) });
+        application.Driver!.KittyGraphicsSupportChanged += (_, _) => changes++;
         Read(application, Ok);
 
-        Assert.Equal(new Size(1, 1), application.Driver.KittyGraphicsSupport!.Resolution);
+        Assert.Equal(0, changes);
     }
 
     /// <summary>
-    ///     Terminal.Gui decides for itself, from the environment alone, and can say no after the terminal has said yes.
+    ///     The reply is expected by its ending, which other things share — alt-O then K typed fast, or another
+    ///     protocol's reply. Only the query's own answer turns Kitty on.
+    /// </summary>
+    [Theory]
+    [InlineData("\u001bOK")]
+    [InlineData("\u001b_Gi=7;OK\u001b\\")]
+    public void SomethingElseEndingInOkIsNotAnAnswer(string read)
+    {
+        using var application = Asked();
+
+        Read(application, read);
+
+        Assert.NotEqual(true, application.Driver!.KittyGraphicsSupport?.IsSupported);
+
+        Read(application, Ok);
+
+        Assert.True(application.Driver.KittyGraphicsSupport?.IsSupported);
+    }
+
+    /// <summary>
+    ///     Where the environment names kitty, Terminal.Gui's detector answers late and with a cell it worked out
+    ///     itself. The measured one is kept.
+    /// </summary>
+    [Fact]
+    public void ALaterYesFromTerminalGuiDoesNotChangeTheCell()
+    {
+        using var application = Asked();
+
+        Read(application, Ok);
+        application.Driver!.SetKittyGraphicsSupport(
+            new KittyGraphicsSupportResult { IsSupported = true, Resolution = new Size(10, 20) });
+
+        Assert.Equal(new Size(17, 39), application.Driver.KittyGraphicsSupport!.Resolution);
+    }
+
+    /// <summary>
+    ///     Terminal.Gui decides for itself, from the environment alone. A no from it is not one from the terminal.
     /// </summary>
     [Fact]
     public void ALaterNoFromTerminalGuiDoesNotUndoAnOk()

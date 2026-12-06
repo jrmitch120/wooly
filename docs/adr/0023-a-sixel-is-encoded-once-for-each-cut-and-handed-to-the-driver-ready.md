@@ -273,9 +273,13 @@ first it helps; a terminal with Kitty graphics and no sixel, which drew no pictu
   up on, and is taken down by the first answer.
 - **The cell is the kernel's.** Terminal.Gui's image view sizes a box's picture by the resolution the driver holds, so
   the `OK` is taken at the cell `WindowSize` measured, then at the one the terminal answered for sixel, then 10×20. It
-  is taken again when the screen changes size, which a change of font size does.
-- **Terminal.Gui's own no does not undo it.** Its detector reads the environment alone and sets "not supported" on
-  every unnamed terminal. A no set after the terminal's `OK` is set back.
+  is taken again when the screen changes size, which a change of font size does, and when sixel's answer arrives.
+- **Terminal.Gui's own answer does not undo it.** Its detector reads the environment alone. On an unnamed terminal it
+  says "not supported" during start-up, before the query is sent. Where the environment names kitty (inside tmux,
+  say) it answers later, with a cell it worked out itself. Anything it sets after the terminal's `OK` is set back to
+  the terminal's answer at the measured cell.
+- **Only the query's own reply counts.** The parser matches on the ending alone, so the reply must also start with
+  the picture number the query was sent under (`i=31`).
 - **A terminal named for placeholders is not asked**, and the names that never get placeholders (Windows Terminal,
   WezTerm, Warp, a multiplexer) are unchanged: they are asked like any other, and draw a box either way.
 
